@@ -242,6 +242,23 @@ Route::domain('awards.moontonslph.org')->group(function () use ($registerNetwork
     $registerNetworkAwardsRoutes('');
 });
 
+// MSL Network Awards Voting
+Route::get('/MNA', function () {
+    return Inertia::render('Awards/Voting/NetworkAwardsVoting');
+})->name('network.awards.voting');
+
+Route::get('/MNA/v/Org', function () {
+    return Inertia::render('Awards/Voting/VoteOrg', [
+        'isMlAuthenticated' => session()->has('ml_user'),
+    ]);
+})->name('network.awards.voting.org');
+
+Route::get('/MNA/v/Student', function () {
+    return Inertia::render('Awards/Voting/VoteStudent', [
+        'isMlAuthenticated' => session()->has('ml_user'),
+    ]);
+})->name('network.awards.voting.student');
+
 Route::get('/', function () {
     return Inertia::render('Home/Home', [
         'canLogin' => Route::has('login'),
