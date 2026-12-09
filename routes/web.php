@@ -39,12 +39,15 @@ use App\Http\Controllers\FF25AttendanceController;
 use App\Http\Controllers\Mccs2PredictionsController;
 use App\Http\Controllers\GoogleSheetMCCS2Controller;
 use App\Http\Controllers\GoogleSheetAwardNominationsController;
+use App\Http\Controllers\GoogleSheetMnaVotesController;
 use App\Http\Controllers\Admin\DuplicateUsernameController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CodashopController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\AwardNominationController;
+use App\Http\Controllers\MnaVotingController;
 
+Route::post('/api/mna/vote', [MnaVotingController::class, 'store'])->name('api.mna.vote');
 Route::post('/api/awards/nominate', [AwardNominationController::class, 'store'])->name('api.awards.nominate');
 
 // User Management Panel (No Auth Required) jabu usermanagement
@@ -165,81 +168,39 @@ Route::get('/AS26Dance', function () {
     return Inertia::render('ExternalEvents/AS26Dance/Pages/AS26Dance');
 })->name('as26dance');
 
-// MSL Network Awards
-$registerNetworkAwardsRoutes = function (string $prefix) {
-    $routeNamePrefix = $prefix === '' ? 'network.awards.subdomain' : 'network.awards';
+// MSL Network Awards Voting (/MNA & awards.moontonslph.org)
+$registerMnaVotingRoutes = function (string $prefix) {
+    $routeNamePrefix = $prefix === '' ? 'mna.voting.subdomain' : 'mna.voting';
 
-    Route::get($prefix === '' ? '/' : $prefix, function () use ($prefix) {
-        return Inertia::render('Awards/NetworkAwards', [
-            'awardsBasePath' => $prefix,
-        ]);
+    Route::get($prefix === '' ? '/' : $prefix, function (Request $request) use ($prefix) {
+        return app(MnaVotingController::class)->landing($request, $prefix);
     })->name($routeNamePrefix);
 
-    Route::get($prefix . '/Organization', function () use ($prefix) {
-        return Inertia::render('Awards/OrganizationAwards', [
-            'awardsBasePath' => $prefix,
-            'isMlAuthenticated' => session()->has('ml_user'),
-        ]);
-    })->name($routeNamePrefix . '.organization');
+    Route::get($prefix . '/v/Org', function (Request $request) use ($prefix) {
+        return app(MnaVotingController::class)->ballot($request, 'org', $prefix);
+    })->name($routeNamePrefix . '.org');
 
-    Route::get($prefix . '/Individual', function () use ($prefix) {
-        return Inertia::render('Awards/IndividualAwards', [
-            'awardsBasePath' => $prefix,
-            'isMlAuthenticated' => session()->has('ml_user'),
-        ]);
-    })->name($routeNamePrefix . '.individual');
+    Route::get($prefix . '/v/Student', function (Request $request) use ($prefix) {
+        return app(MnaVotingController::class)->ballot($request, 'student', $prefix);
+    })->name($routeNamePrefix . '.student');
 
-    Route::get($prefix . '/Nominate/{awardId}', function (string $awardId) use ($prefix) {
-        $isMlAuthenticated = session()->has('ml_user');
-        $fullName = '';
-        $isReadOnly = false;
-
-        if ($isMlAuthenticated) {
-            $mlUser = session('ml_user');
-            $user = \App\Models\User::where('ml_id', $mlUser->ml_id)->first();
-            if ($user) {
-                $fullName = trim($user->name . ' ' . $user->surname);
-                $isReadOnly = true;
-            }
-        }
-
-        return Inertia::render('Awards/AwardNominationForm', [
-            'awardId' => $awardId,
-            'awardsBasePath' => $prefix,
-            'prefilledName' => $fullName,
-            'isNameReadOnly' => $isReadOnly,
-            'isMlAuthenticated' => $isMlAuthenticated,
-        ]);
-    })->name($routeNamePrefix . '.nominate');
-
-    Route::get($prefix . '/NominateStudent/{awardId}', function (string $awardId) use ($prefix) {
-        $isMlAuthenticated = session()->has('ml_user');
-        $fullName = '';
-        $isReadOnly = false;
-
-        if ($isMlAuthenticated) {
-            $mlUser = session('ml_user');
-            $user = \App\Models\User::where('ml_id', $mlUser->ml_id)->first();
-            if ($user) {
-                $fullName = trim($user->name . ' ' . $user->surname);
-                $isReadOnly = true;
-            }
-        }
-
-        return Inertia::render('Awards/StudentAwardNominationForm', [
-            'awardId' => $awardId,
-            'awardsBasePath' => $prefix,
-            'prefilledName' => $fullName,
-            'isNameReadOnly' => $isReadOnly,
-            'isMlAuthenticated' => $isMlAuthenticated,
-        ]);
-    })->name($routeNamePrefix . '.nominate.student');
+    // Case-insensitive convenience redirects
+    Route::redirect($prefix . '/v/org', $prefix . '/v/Org', 301);
+    Route::redirect($prefix . '/v/student', $prefix . '/v/Student', 301);
 };
 
-$registerNetworkAwardsRoutes('/MSLNetworkAwards');
+$registerMnaVotingRoutes('/MNA');
+Route::redirect('/mna', '/MNA', 301);
+Route::redirect('/mna/v/org', '/MNA/v/Org', 301);
+Route::redirect('/mna/v/Org', '/MNA/v/Org', 301);
+Route::redirect('/mna/v/student', '/MNA/v/Student', 301);
+Route::redirect('/mna/v/Student', '/MNA/v/Student', 301);
 
-Route::domain('awards.moontonslph.org')->group(function () use ($registerNetworkAwardsRoutes) {
-    $registerNetworkAwardsRoutes('');
+Route::domain('awards.moontonslph.org')->group(function () use ($registerMnaVotingRoutes) {
+    $registerMnaVotingRoutes('');
+    Route::redirect('/MNA', '/', 301);
+    Route::redirect('/MNA/v/Org', '/v/Org', 301);
+    Route::redirect('/MNA/v/Student', '/v/Student', 301);
 });
 
 Route::get('/', function () {
@@ -251,12 +212,9 @@ Route::get('/', function () {
     ]);
 });
 
-// Backwards-compatible redirects (old path -> new path)
-Route::redirect('/NetworkAwards', '/MSLNetworkAwards', 301);
-Route::redirect('/NetworkAwards/Organization', '/MSLNetworkAwards/Organization', 301);
-Route::redirect('/NetworkAwards/Individual', '/MSLNetworkAwards/Individual', 301);
-Route::redirect('/NetworkAwards/Nominate/{awardId}', '/MSLNetworkAwards/Nominate/{awardId}', 301);
-Route::redirect('/NetworkAwards/NominateStudent/{awardId}', '/MSLNetworkAwards/NominateStudent/{awardId}', 301);
+// Redirect legacy nomination URLs to MNA Voting landing
+Route::get('/MSLNetworkAwards/{any?}', fn () => redirect('/MNA', 301))->where('any', '.*');
+Route::get('/NetworkAwards/{any?}', fn () => redirect('/MNA', 301))->where('any', '.*');
 
 // Report Violation Page
 Route::get('/report-violation', function () {
@@ -1940,6 +1898,7 @@ Route::get('/soon', function () {
 Route::get('/google-sheet', [GoogleSheetController::class, 'exportToGoogleSheet'])->name('google-sheet.export');
 Route::get('/google-sheet-mccs2', [GoogleSheetMCCS2Controller::class, 'exportMCCS2PredictionsToGoogleSheet'])->name('google-sheet-mccs2.export');
 Route::get('/google-sheet-award-nominations', [GoogleSheetAwardNominationsController::class, 'exportToGoogleSheet'])->name('google-sheet-award-nominations.export');
+Route::get('/google-sheet-mna-votes', [GoogleSheetMnaVotesController::class, 'exportToGoogleSheet'])->name('google-sheet-mna-votes.export');
 
 //SpreadSheet Automation Routes
 Route::get('/import-from-spreadsheet', [SpreadSheetAutomationController::class, 'importFromSpreadsheet'])->name('import-from-spreadsheet');
