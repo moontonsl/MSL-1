@@ -177,12 +177,20 @@ $registerMnaVotingRoutes = function (string $prefix) {
     })->name($routeNamePrefix);
 
     Route::get($prefix . '/v/Org', function (Request $request) use ($prefix) {
-        return app(MnaVotingController::class)->ballot($request, 'org', $prefix);
+        return app(MnaVotingController::class)->group($request, 'org', $prefix);
     })->name($routeNamePrefix . '.org');
 
+    Route::get($prefix . '/v/Org/{awardId}', function (Request $request, string $awardId) use ($prefix) {
+        return app(MnaVotingController::class)->ballot($request, 'org', $awardId, $prefix);
+    })->name($routeNamePrefix . '.org.ballot');
+
     Route::get($prefix . '/v/Student', function (Request $request) use ($prefix) {
-        return app(MnaVotingController::class)->ballot($request, 'student', $prefix);
+        return app(MnaVotingController::class)->group($request, 'student', $prefix);
     })->name($routeNamePrefix . '.student');
+
+    Route::get($prefix . '/v/Student/{awardId}', function (Request $request, string $awardId) use ($prefix) {
+        return app(MnaVotingController::class)->ballot($request, 'student', $awardId, $prefix);
+    })->name($routeNamePrefix . '.student.ballot');
 
     // Case-insensitive convenience redirects
     Route::redirect($prefix . '/v/org', $prefix . '/v/Org', 301);

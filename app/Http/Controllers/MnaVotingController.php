@@ -4,14 +4,50 @@ namespace App\Http\Controllers;
 
 use App\Models\MnaVote;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class MnaVotingController extends Controller
 {
-    public function landing(Request $request, string $basePath = '/MNA')
+    private function getMlUserPayload(): array
     {
         $mlUser = session('ml_user');
         $isMlAuthenticated = !empty($mlUser);
+
+        return [
+            $isMlAuthenticated,
+            $mlUser,
+            $isMlAuthenticated ? [
+                'ml_id' => (string) $mlUser->ml_id,
+                'server_id' => isset($mlUser->server_id) ? (string) $mlUser->server_id : null,
+                'ign' => $mlUser->ign ?? null,
+            ] : null,
+        ];
+    }
+
+    public function landing(Request $request, string $basePath = '/MNA')
+    {
+        [$isMlAuthenticated, $mlUser, $mlUserPayload] = $this->getMlUserPayload();
+
+        $votedCount = $isMlAuthenticated
+            ? MnaVote::where('ml_id', $mlUser->ml_id)->count()
+            : 0;
+
+        return Inertia::render('Awards/MnaLanding', [
+            'basePath' => $basePath,
+            'isMlAuthenticated' => $isMlAuthenticated,
+            'mlUser' => $mlUserPayload,
+            'votedCount' => $votedCount,
+            'totalCategories' => count(config('mna_voting.categories', [])),
+        ]);
+    }
+
+    public function group(Request $request, string $groupKey, string $basePath = '/MNA')
+    {
+        $group = config("mna_voting.groups.{$groupKey}");
+        abort_unless($group, 404);
+
+        [$isMlAuthenticated, $mlUser, $mlUserPayload] = $this->getMlUserPayload();
 
         $userVotes = [];
         if ($isMlAuthenticated) {
@@ -25,44 +61,39 @@ class MnaVotingController extends Controller
             }
         }
 
-        $categories = collect(config('mna_voting.categories', []))->map(function ($cat) {
-            return [
+        $categories = collect(config('mna_voting.categories', []))
+            ->filter(fn ($cat) => ($cat['group'] ?? null) === $groupKey)
+            ->map(fn ($cat) => [
                 'key' => $cat['key'],
-                'path_segment' => $cat['path_segment'],
                 'title' => $cat['title'],
-                'subtitle' => $cat['subtitle'],
-                'badge' => $cat['badge'],
-                'description' => $cat['description'],
-                'banner_image' => $cat['banner_image'],
-                'nominee_count' => count($cat['nominees']),
-            ];
-        })->values()->all();
+                'card_image' => $cat['card_image'],
+                'nominee_count' => count($cat['nominees'] ?? []),
+            ])
+            ->values()
+            ->all();
 
-        return Inertia::render('Awards/MnaLanding', [
+        return Inertia::render('Awards/MnaCategoryHub', [
             'basePath' => $basePath,
-            'isMlAuthenticated' => $isMlAuthenticated,
-            'mlUser' => $isMlAuthenticated ? [
-                'ml_id' => $mlUser->ml_id,
-                'server_id' => $mlUser->server_id ?? null,
-                'ign' => $mlUser->ign ?? null,
-            ] : null,
+            'group' => $group,
             'categories' => $categories,
+            'isMlAuthenticated' => $isMlAuthenticated,
+            'mlUser' => $mlUserPayload,
             'userVotes' => $userVotes,
         ]);
     }
 
-    public function ballot(Request $request, string $categoryKey, string $basePath = '/MNA')
+    public function ballot(Request $request, string $groupKey, string $awardId, string $basePath = '/MNA')
     {
-        $category = config("mna_voting.categories.{$categoryKey}");
-        abort_unless($category, 404);
+        $group = config("mna_voting.groups.{$groupKey}");
+        $category = config("mna_voting.categories.{$awardId}");
+        abort_unless($group && $category && ($category['group'] ?? null) === $groupKey, 404);
 
-        $mlUser = session('ml_user');
-        $isMlAuthenticated = !empty($mlUser);
+        [$isMlAuthenticated, $mlUser, $mlUserPayload] = $this->getMlUserPayload();
 
         $existingVote = null;
         if ($isMlAuthenticated) {
             $vote = MnaVote::where('ml_id', $mlUser->ml_id)
-                ->where('category', $categoryKey)
+                ->where('category', $awardId)
                 ->first();
 
             if ($vote) {
@@ -77,13 +108,10 @@ class MnaVotingController extends Controller
 
         return Inertia::render('Awards/MnaBallot', [
             'basePath' => $basePath,
+            'group' => $group,
             'category' => $category,
             'isMlAuthenticated' => $isMlAuthenticated,
-            'mlUser' => $isMlAuthenticated ? [
-                'ml_id' => $mlUser->ml_id,
-                'server_id' => $mlUser->server_id ?? null,
-                'ign' => $mlUser->ign ?? null,
-            ] : null,
+            'mlUser' => $mlUserPayload,
             'existingVote' => $existingVote,
         ]);
     }
@@ -99,9 +127,10 @@ class MnaVotingController extends Controller
         }
 
         $mlUser = session('ml_user');
+        $validCategories = array_keys(config('mna_voting.categories', []));
 
         $validated = $request->validate([
-            'category' => 'required|string|in:org,student',
+            'category' => ['required', 'string', Rule::in($validCategories)],
             'nominee_id' => 'required|string',
         ]);
 
@@ -146,7 +175,7 @@ class MnaVotingController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
-            // Non-blocking append to Google Sheets (DB save still succeeds even if Sheets API hiccups)
+            // Non-blocking append to Google Sheets
             try {
                 app(GoogleSheetMnaVotesController::class)->appendVote($vote);
             } catch (\Throwable $sheetException) {
