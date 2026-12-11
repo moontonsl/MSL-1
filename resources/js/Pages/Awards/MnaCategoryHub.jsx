@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout.jsx';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Check, CheckCircle2, ChevronLeft, ShieldCheck } from 'lucide-react';
+import axios from 'axios';
+import { Check, CheckCircle2, ChevronLeft, LogOut, ShieldCheck } from 'lucide-react';
 import MLLoginVoting from '@/Pages/MCC/Voting/Voting Sign In/MLLoginVoting.jsx';
-import { Toaster } from 'react-hot-toast';
+import { Toaster, toast } from 'react-hot-toast';
 
 const HERO_BANNER_SRC = '/images/Awards/Top%20Image.png';
 
@@ -18,8 +19,22 @@ export default function MnaCategoryHub() {
   } = usePage().props;
 
   const mlLoginRef = useRef(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const isOrg = group?.key === 'org';
   const groupVotedCount = categories.filter((c) => Boolean(userVotes?.[c.key])).length;
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await axios.post('/ml/logout');
+      toast.success('MLBB account removed.');
+      window.location.assign(basePath || '/');
+    } catch {
+      toast.error('Failed to log out. Please try again.');
+      setIsLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     if (isMlAuthenticated === false && mlLoginRef.current) {
@@ -76,9 +91,21 @@ export default function MnaCategoryHub() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1A1A] border border-neutral-700 text-xs font-semibold text-gray-200 shrink-0">
-                <CheckCircle2 className="w-4 h-4 text-[#FBBF24]" />
-                {groupVotedCount} / {categories.length} Voted
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1A1A] border border-neutral-700 text-xs font-semibold text-gray-200">
+                  <CheckCircle2 className="w-4 h-4 text-[#FBBF24]" />
+                  {groupVotedCount} / {categories.length} Voted
+                </div>
+                <button
+                  type="button"
+                  disabled={isLoggingOut}
+                  onClick={handleLogout}
+                  title="Logout MLBB Account"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 hover:border-red-500/50 text-red-400 text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  {isLoggingOut ? 'Removing...' : 'Logout'}
+                </button>
               </div>
             </div>
           </div>
