@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout.jsx';
 import { Head, Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Check, CheckCircle2, ChevronLeft, LogOut, ShieldCheck } from 'lucide-react';
+import { Check, CheckCircle2, ChevronLeft, Lock, LogOut, ShieldCheck } from 'lucide-react';
 import MLLoginVoting from '@/Pages/MCC/Voting/Voting Sign In/MLLoginVoting.jsx';
 import { Toaster, toast } from 'react-hot-toast';
 
@@ -16,6 +16,7 @@ export default function MnaCategoryHub() {
     isMlAuthenticated = false,
     mlUser = null,
     userVotes = {},
+    votingClosed = false,
   } = usePage().props;
 
   const mlLoginRef = useRef(null);
@@ -37,10 +38,10 @@ export default function MnaCategoryHub() {
   };
 
   useEffect(() => {
-    if (isMlAuthenticated === false && mlLoginRef.current) {
+    if (!votingClosed && isMlAuthenticated === false && mlLoginRef.current) {
       mlLoginRef.current.triggerLogin();
     }
-  }, [isMlAuthenticated]);
+  }, [votingClosed, isMlAuthenticated]);
 
   return (
     <MainLayout>
@@ -72,6 +73,22 @@ export default function MnaCategoryHub() {
         <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black font-heading tracking-tight text-center mb-6 md:mb-8 px-4">
           {group?.title}
         </h1>
+
+        {votingClosed && (
+          <div className="w-full max-w-2xl mx-auto px-4 mb-8">
+            <div className="rounded-2xl bg-[#141414] border border-neutral-700/80 px-5 py-4 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-neutral-800 border border-neutral-700 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5 text-gray-300" />
+              </div>
+              <div className="text-left">
+                <p className="text-sm md:text-base font-bold text-white">Voting is Now Closed</p>
+                <p className="text-xs md:text-sm text-gray-400">
+                  Official voting has ended. Stay tuned for the announcement of winners!
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Verified Voter Status Card */}
         {isMlAuthenticated && mlUser && (
@@ -119,17 +136,39 @@ export default function MnaCategoryHub() {
         >
           {categories.map((award) => {
             const hasVoted = Boolean(userVotes?.[award.key]);
+            const cardSizeClass = isOrg
+              ? 'w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)] md:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.5rem)] max-w-[260px]'
+              : 'w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)] md:w-[calc(33.333%-1.5rem)] max-w-[280px]';
+
+            if (votingClosed) {
+              return (
+                <div
+                  key={award.key}
+                  aria-disabled="true"
+                  className={`relative shrink-0 rounded-xl md:rounded-2xl overflow-hidden block cursor-not-allowed select-none ${cardSizeClass}`}
+                >
+                  <img
+                    src={award.card_image}
+                    alt={award.title}
+                    className="w-full h-auto object-contain grayscale opacity-45"
+                  />
+                  <div className="absolute inset-0 bg-black/35 flex items-center justify-center p-2">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#141414]/95 border border-neutral-600 text-gray-200 text-xs font-bold shadow">
+                      <Lock className="w-3 h-3" />
+                      Voting Closed
+                    </span>
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <Link
                 key={award.key}
                 href={`${basePath}/v/${group.path_segment}/${award.key}`}
                 aria-label={award.title}
                 title={award.title}
-                className={`relative shrink-0 rounded-xl md:rounded-2xl overflow-hidden block transition-all duration-300 hover:-translate-y-1 md:hover:-translate-y-2 hover:shadow-2xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FFC107]/50 ${
-                  isOrg
-                    ? 'w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)] md:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.5rem)] max-w-[260px]'
-                    : 'w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)] md:w-[calc(33.333%-1.5rem)] max-w-[280px]'
-                }`}
+                className={`relative shrink-0 rounded-xl md:rounded-2xl overflow-hidden block transition-all duration-300 hover:-translate-y-1 md:hover:-translate-y-2 hover:shadow-2xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FFC107]/50 ${cardSizeClass}`}
               >
                 {hasVoted && (
                   <span

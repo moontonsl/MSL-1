@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout.jsx';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Check, ChevronLeft, MapPin, Search } from 'lucide-react';
+import { Check, ChevronLeft, Lock, MapPin, Search } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
 import MLLoginVoting from '@/Pages/MCC/Voting/Voting Sign In/MLLoginVoting.jsx';
 
@@ -15,6 +15,7 @@ export default function MnaBallot() {
     category,
     isMlAuthenticated = false,
     existingVote: initialExistingVote = null,
+    votingClosed = false,
   } = usePage().props;
 
   const isOrg = group?.key === 'org';
@@ -29,13 +30,13 @@ export default function MnaBallot() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const mlLoginRef = useRef(null);
 
-  const isLocked = Boolean(existingVote);
+  const isLocked = votingClosed || Boolean(existingVote);
 
   useEffect(() => {
-    if (isMlAuthenticated === false && mlLoginRef.current) {
+    if (!votingClosed && isMlAuthenticated === false && mlLoginRef.current) {
       mlLoginRef.current.triggerLogin();
     }
-  }, [isMlAuthenticated]);
+  }, [votingClosed, isMlAuthenticated]);
 
   const filteredNominees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -126,15 +127,29 @@ export default function MnaBallot() {
           {category?.title}
         </h1>
 
-        {/* Locked Notice (if already voted) */}
-        {isLocked && (
+        {/* Voting Closed / Locked Notice */}
+        {votingClosed ? (
+          <div className="w-full max-w-2xl mx-auto px-4 mb-8">
+            <div className="rounded-2xl bg-[#141414] border border-neutral-700/80 px-5 py-4 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-neutral-800 border border-neutral-700 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5 text-gray-300" />
+              </div>
+              <div className="text-left">
+                <p className="text-sm md:text-base font-bold text-white">Voting is Now Closed</p>
+                <p className="text-xs md:text-sm text-gray-400">
+                  Official voting for {category?.title} has ended. Thank you for participating!
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : isLocked ? (
           <div className="w-full max-w-2xl mx-auto px-4 mb-8">
             <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/40 px-5 py-3.5 text-center text-sm text-emerald-200">
               You have already voted for <strong className="text-[#FBBF24]">{existingVote.nominee_name}</strong> in this
               category. Your vote is locked.
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Search input when there are many nominees (e.g. 18 orgs) */}
         {nominees.length > 9 && (
@@ -235,7 +250,16 @@ export default function MnaBallot() {
 
           {/* Centered Submit Button — Matches Figma Screenshots 9 & 10 */}
           <div className="w-full max-w-md mx-auto mt-10 md:mt-12 flex justify-center">
-            {isLocked ? (
+            {votingClosed ? (
+              <button
+                type="button"
+                disabled
+                className="w-full bg-[#282930] text-gray-400 font-bold font-sans py-3.5 rounded-lg cursor-not-allowed inline-flex items-center justify-center gap-2"
+              >
+                <Lock className="w-4 h-4" />
+                Voting Closed
+              </button>
+            ) : isLocked ? (
               <Link
                 href={hubHref}
                 className="w-full bg-[#FBBF24] text-black font-bold font-sans py-3.5 rounded-lg text-center hover:brightness-110 transition-all"

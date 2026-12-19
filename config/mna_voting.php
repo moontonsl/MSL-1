@@ -154,6 +154,7 @@ $orgs = [
 $pick = fn (array $keys) => array_values(array_map(fn ($k) => $orgs[$k], $keys));
 
 return [
+    'voting_closed' => env('MNA_VOTING_CLOSED', true),
     'spreadsheet_id' => env('MNA_VOTES_SPREADSHEET_ID', '1TjW9fY8dNxNkJULmKl9wVb4Yv9Z46ZTe-D27aXTvtIA'),
     'votes_sheet_name' => env('MNA_VOTES_SHEET_NAME', 'MNA Votes'),
     'tally_sheet_name' => env('MNA_TALLY_SHEET_NAME', 'MNA Tally'),

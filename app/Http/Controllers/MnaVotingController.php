@@ -39,6 +39,7 @@ class MnaVotingController extends Controller
             'mlUser' => $mlUserPayload,
             'votedCount' => $votedCount,
             'totalCategories' => count(config('mna_voting.categories', [])),
+            'votingClosed' => (bool) config('mna_voting.voting_closed', false),
         ]);
     }
 
@@ -79,6 +80,7 @@ class MnaVotingController extends Controller
             'isMlAuthenticated' => $isMlAuthenticated,
             'mlUser' => $mlUserPayload,
             'userVotes' => $userVotes,
+            'votingClosed' => (bool) config('mna_voting.voting_closed', false),
         ]);
     }
 
@@ -113,11 +115,20 @@ class MnaVotingController extends Controller
             'isMlAuthenticated' => $isMlAuthenticated,
             'mlUser' => $mlUserPayload,
             'existingVote' => $existingVote,
+            'votingClosed' => (bool) config('mna_voting.voting_closed', false),
         ]);
     }
 
     public function store(Request $request)
     {
+        if (config('mna_voting.voting_closed', false)) {
+            return response()->json([
+                'success' => false,
+                'voting_closed' => true,
+                'message' => 'Voting is now closed. Thank you for participating!',
+            ], 403);
+        }
+
         if (!session()->has('ml_user')) {
             return response()->json([
                 'success' => false,
