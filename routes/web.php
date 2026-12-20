@@ -1458,7 +1458,9 @@ Route::get('/login', function () {
 
 //ACCOUNT REGISTRATION ROUTES
 Route::get('/register', function () {
-    return Inertia::render('Account Creation/Register');
+    return Inertia::render('Account Creation/Register', [
+        'registrationClosed' => (bool) config('app.registration_closed', false),
+    ]);
 })->name('register');
 
 //EVENT  ROUTES

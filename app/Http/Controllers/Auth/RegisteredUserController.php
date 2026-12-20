@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,8 +22,9 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Account Creation/Register');
-        // return Inertia::render('Auth/Register');
+        return Inertia::render('Account Creation/Register', [
+            'registrationClosed' => (bool) config('app.registration_closed', false),
+        ]);
     }
 
     /**
@@ -30,8 +32,19 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
+        if (config('app.registration_closed', false)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Account registration is currently closed.',
+                ], 403);
+            }
+
+            return redirect()->route('register')->withErrors([
+                'registration' => 'Account registration is currently closed.',
+            ]);
+        }
         $request['name'] = $request->firstName;
         $request['password_confirmation'] = $request->confirmPassword;
         $request->validate([
