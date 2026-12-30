@@ -43,6 +43,8 @@ return [
 
     'registration_closed' => (bool) env('MSL_REGISTRATION_CLOSED', true),
 
+    'announcement_modal_enabled' => (bool) env('MSL_ANNOUNCEMENT_MODAL_ENABLED', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL
