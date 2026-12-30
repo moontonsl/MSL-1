@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => \Illuminate\Support\Facades\Auth::guard('admin')->user() ?? $request->user(),
             ],
             'footer' => $footerData,
+            'announcementModalEnabled' => (bool) config('app.announcement_modal_enabled', true),
         ];
     }
 }
