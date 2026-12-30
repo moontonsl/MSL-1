@@ -41,6 +41,8 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    'registration_closed' => (bool) env('MSL_REGISTRATION_CLOSED', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL
