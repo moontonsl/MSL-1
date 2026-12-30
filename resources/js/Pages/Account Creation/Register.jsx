@@ -1,5 +1,5 @@
 import styles from "./register.module.scss";
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Lock } from 'lucide-react';
 
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.jsx";
 import { Head, usePage } from '@inertiajs/react';
@@ -28,6 +28,7 @@ const fileTypeIsValid = (file, allowedTypes) =>
   file && allowedTypes.includes(file.type);
 
 const Register = () => {
+  const { registrationClosed = false } = usePage().props;
   const { data, setData, post, processing, errors, reset } = useForm(initialFormData);
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState(initialFormData);
@@ -207,6 +208,45 @@ const Register = () => {
     3: <Step3GameDetails {...stepProps} />,
     4: <Step4AccountCredentials {...stepProps} />
   };
+
+  if (registrationClosed) {
+    return (
+      <>
+        <Head title="Registration Closed" />
+        <AuthenticatedLayout>
+          <div className="relative z-10 w-full max-w-[420px] md:max-w-[560px] mx-auto py-12 px-6 md:px-12 my-16 bg-[rgba(10,10,10,0.75)] rounded-2xl border border-[#242424] shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-[10px] flex flex-col items-center text-center">
+            <div className="w-16 h-16 rounded-full bg-yellow-400/10 border border-yellow-400/30 flex items-center justify-center mb-6">
+              <Lock className="w-8 h-8 text-yellow-400" />
+            </div>
+
+            <h1 className="text-2xl md:text-3xl font-bold text-white mb-3">
+              Registration is Now Closed
+            </h1>
+
+            <p className="text-gray-300 text-sm md:text-base leading-relaxed mb-8">
+              MSL Philippines account registration is currently closed. Please stay tuned to our official channels for
+              announcements on the next registration window.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-3 w-full">
+              <a
+                href="/login"
+                className="flex-1 bg-yellow-400 hover:bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg transition-colors text-center"
+              >
+                Go to Login
+              </a>
+              <a
+                href="/"
+                className="flex-1 bg-[#2c2c2c] hover:bg-[#3a3a3a] text-white font-semibold py-3 px-6 rounded-lg transition-colors text-center"
+              >
+                Back to Home
+              </a>
+            </div>
+          </div>
+        </AuthenticatedLayout>
+      </>
+    );
+  }
 
   return (
     <>

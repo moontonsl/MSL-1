@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AnnouncementModal from '@/Components/AnnouncementModal';
 import { Link, usePage, router } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
 import styles from './Header.module.scss';
@@ -21,7 +22,7 @@ const Header = () => {
 
     const [showModificationModal, setShowModificationModal] = useState(false);//For the Account Modification Modal
 
-    const { auth } = usePage().props;
+    const { auth, announcementModalEnabled = false } = usePage().props;
     const user = auth.user;
 
     // Create navigation links based on user role
@@ -210,6 +211,8 @@ const Header = () => {
                     </div>
                 </div>
             </div>
+
+            <AnnouncementModal enabled={announcementModalEnabled} />
 
             {/* Modify Account Modal */}
             {showModificationModal && (
